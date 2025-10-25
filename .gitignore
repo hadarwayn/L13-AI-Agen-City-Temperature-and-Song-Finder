@@ -1,0 +1,18 @@
+# Secrets and API Keys
+.env
+*api_key*
+*secret*
+
+# Virtual Environment
+.venv/
+venv/
+env/
+.uv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDE folders
+.vscode/
+.idea/

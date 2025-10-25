@@ -1,0 +1,315 @@
+{
+  "project": "AI Agent: City Temperature and Song Finder",
+  "version": "2.0",
+  "last_updated": "October 2025",
+  "description": "Complete breakdown of all tasks to build the CLI agent with multilingual support, geocoding, and relevance-filtered YouTube search.",
+  "tasks": [
+    {
+      "id": 1,
+      "name": "Phase 0: Environment Setup",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Completed",
+      "steps": [
+        "Setup WSL (Linux) environment",
+        "Install Python 3.12+",
+        "Install `uv` package manager via pip or curl",
+        "Create the main project directory",
+        "Run `uv venv` to create the `.venv` virtual environment",
+        "Run `uv pip install -r requirements.txt` to install dependencies"
+      ],
+      "dependencies": [],
+      "notes": "Virtual environment must be activated with `source .venv/bin/activate` before running the project"
+    },
+    {
+      "id": 2,
+      "name": "Phase 0: Create Core File Structure",
+      "priority": "High",
+      "complexity": "Low",
+      "status": "Completed",
+      "steps": [
+        "Create the `docs/` folder for documentation",
+        "Create the `src/` folder and an empty `src/__init__.py` file",
+        "Create the `src/tools/` folder and an empty `src/tools/__init__.py` file",
+        "Create the `results/` folder for example outputs"
+      ],
+      "dependencies": [1],
+      "notes": "Proper package structure allows imports like `from src.tools import weather_tool`"
+    },
+    {
+      "id": 3,
+      "name": "Phase 0: Create Security & Config Files",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Completed",
+      "steps": [
+        "Create `.gitignore` file and add: .env, .venv/, __pycache__/, *.pyc",
+        "Create `.env` file with placeholders for API keys",
+        "Obtain API keys from: Google AI Studio (Gemini), Tomorrow.io, Google Cloud Console (YouTube)",
+        "Paste actual API keys into `.env` file",
+        "Run `uv pip freeze > requirements.txt` to generate dependencies"
+      ],
+      "dependencies": [1],
+      "notes": "CRITICAL: Never commit .env file to GitHub. Always verify .gitignore is working."
+    },
+    {
+      "id": 4,
+      "name": "Phase 1: Build Tool 1 - Temperature Converter",
+      "priority": "Low",
+      "complexity": "Low",
+      "status": "Completed",
+      "steps": [
+        "Create `src/tools/converter_tool.py`",
+        "Implement function: `convert_celsius_to_fahrenheit(celsius: float) -> float`",
+        "Add error handling for non-numeric input",
+        "Use formula: F = (C × 9/5) + 32",
+        "Return default value (0.0) on error"
+      ],
+      "dependencies": [2],
+      "notes": "Simple, pure Python implementation. No external libraries needed."
+    },
+    {
+      "id": 5,
+      "name": "Phase 2: Build Tool 2 - Weather with Geocoding",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Completed",
+      "steps": [
+        "Create `src/tools/weather_tool.py`",
+        "Import: os, requests, dotenv",
+        "Implement `geocode_location(location: str) -> tuple[float, float] | None`",
+        "Use Open-Meteo Geocoding API (free, no key required)",
+        "Parse response to extract latitude and longitude",
+        "Implement `get_weather(location: str) -> float | None`",
+        "First call geocode_location() to get coordinates",
+        "Then call Tomorrow.io API with coordinates format: 'lat,lon'",
+        "Load TOMORROW_API_KEY from environment variables",
+        "Parse JSON response and return temperature in Celsius",
+        "Add comprehensive error handling for both API calls"
+      ],
+      "dependencies": [2, 3],
+      "notes": "Geocoding eliminates ambiguity for cities with same names. Tomorrow.io requires coordinates format, not city names."
+    },
+    {
+      "id": 6,
+      "name": "Phase 2: Build Tool 3 - Relevance-Filtered YouTube Search",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Completed",
+      "steps": [
+        "Create `src/tools/youtube_tool.py`",
+        "Import: os, requests, dotenv",
+        "Implement `get_youtube_song(location: str) -> tuple[str, str, int] | tuple[None, None, None]`",
+        "Extract city name from location (before comma)",
+        "Create multiple search query strategies (exact phrase, 'about city', official)",
+        "Add videoCategoryId=10 parameter (Music category only)",
+        "Fetch search results with maxResults=10",
+        "Collect video IDs and fetch full statistics",
+        "Filter results: city name must appear in title OR description",
+        "Sort filtered results by viewCount (descending)",
+        "Return top result: (video_url, title, view_count)",
+        "Implement `extract_country_code()` for regionCode parameter",
+        "Add error handling and fallback to next search strategy if no results"
+      ],
+      "dependencies": [2, 3],
+      "notes": "Multiple search strategies ensure better results. Filtering by title/description ensures relevance."
+    },
+    {
+      "id": 7,
+      "name": "Phase 3: Build Multilingual AI Agent",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Completed",
+      "steps": [
+        "Create `src/agent.py`",
+        "Import: os, google.generativeai, all three tools, dotenv",
+        "Load and configure Gemini API key",
+        "Create enhanced CITY_COUNTRY_PROMPT that explicitly supports Hebrew, Arabic, etc.",
+        "Add examples in prompt: Hebrew → English transliteration",
+        "Implement `normalize_location(user_input: str) -> str | None`",
+        "Add UTF-8 encoding cleanup: `user_input.encode('utf-8', errors='ignore').decode('utf-8')`",
+        "Call Gemini with prompt + user input",
+        "Parse response and validate (check for 'UNKNOWN')",
+        "Add fallback: if Gemini fails, use input as-is",
+        "Implement `run_agent(user_input: str) -> None`",
+        "Accept location string as parameter (passed from main.py)",
+        "Call normalize_location() first",
+        "Then call weather_tool.get_weather()",
+        "Then call converter_tool.convert_celsius_to_fahrenheit()",
+        "Then call youtube_tool.get_youtube_song()",
+        "Format and print final report with all results"
+      ],
+      "dependencies": [4, 5, 6],
+      "notes": "Encoding cleanup prevents Unicode errors with Hebrew input. Fallback ensures system works even if Gemini fails."
+    },
+    {
+      "id": 8,
+      "name": "Phase 3: Build Interactive Main Entry Point",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Completed",
+      "steps": [
+        "Create `main.py` in project root",
+        "Import: sys, run_agent from src.agent",
+        "Implement `main()` function",
+        "Print welcome message",
+        "Collect city name from user (with examples in prompt)",
+        "Validate city input is not empty",
+        "Collect country name from user",
+        "Validate country input is not empty",
+        "Format location as: 'City, Country'",
+        "Print processing message",
+        "Call run_agent(full_location)",
+        "Add if __name__ == '__main__': main() guard"
+      ],
+      "dependencies": [7],
+      "notes": "Main.py handles user interaction, agent.py handles AI logic and API orchestration"
+    },
+    {
+      "id": 9,
+      "name": "Phase 4: Testing & Validation",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Completed",
+      "steps": [
+        "Test with English city names (Berlin, Paris, New York)",
+        "Test with Hebrew city names (ירושלים, מודיעין, בת ים)",
+        "Test with mixed Hebrew/English input",
+        "Verify geocoding returns correct coordinates",
+        "Verify weather data matches expected temperatures",
+        "Verify YouTube songs are actually about the cities (not just from that region)",
+        "Test error handling: invalid API keys, network errors, no results",
+        "Test edge cases: small cities with no songs, ambiguous city names",
+        "Save example outputs to results/ folder",
+        "Verify all API keys remain in .env and not in code"
+      ],
+      "dependencies": [8],
+      "notes": "Focus on testing multilingual support and song relevance filtering"
+    },
+    {
+      "id": 10,
+      "name": "Phase 5: Create Documentation - PRD",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "Completed",
+      "steps": [
+        "Create docs/PRD.md file",
+        "Write Executive Summary with project overview",
+        "Document Objectives & Success Criteria",
+        "Define Target Users & Use Cases",
+        "Detail Functional Requirements (multilingual support, geocoding, filtering)",
+        "List Technical & Non-Functional Requirements",
+        "Create System Architecture diagram",
+        "Provide API Setup Instructions with links",
+        "Add Learning Demonstration table with test cases",
+        "Document Success Evaluation criteria",
+        "List Known Limitations",
+        "Suggest Future Enhancements"
+      ],
+      "dependencies": [9],
+      "notes": "PRD should be comprehensive and reflect all implemented features including geocoding and song filtering"
+    },
+    {
+      "id": 11,
+      "name": "Phase 5: Create Documentation - README",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Completed",
+      "steps": [
+        "Create README.md in project root",
+        "Add project badges (Python version, license)",
+        "Write clear Project Abstract",
+        "List Applications & Use Cases",
+        "Document all Key Features (with emojis for readability)",
+        "Specify Environment Requirements",
+        "Provide step-by-step Installation Instructions",
+        "Include complete 'How to Run' section with example output",
+        "Document Software Design (architecture, components, data flow)",
+        "Provide multiple Result Examples (English and Hebrew inputs)",
+        "Add Learning Demonstration table",
+        "Create comprehensive Troubleshooting section",
+        "Document Project Structure (file tree)",
+        "List all Dependencies",
+        "Add API Rate Limits & Costs table",
+        "Include Credits, License, Contributing guidelines, and Contact info"
+      ],
+      "dependencies": [9],
+      "notes": "README is the main documentation file - must be clear, complete, and beginner-friendly"
+    },
+    {
+      "id": 12,
+      "name": "Phase 5: Create Documentation - Tasks JSON",
+      "priority": "Low",
+      "complexity": "Low",
+      "status": "Completed",
+      "steps": [
+        "Create docs/tasks.json file",
+        "Structure as JSON with project metadata",
+        "Break down all development phases (0-5)",
+        "For each task, include: id, name, priority, complexity, status",
+        "List detailed steps for each task",
+        "Document dependencies between tasks",
+        "Add notes with important context",
+        "Ensure task breakdown reflects actual implementation"
+      ],
+      "dependencies": [10, 11],
+      "notes": "Tasks.json serves as development roadmap and learning reference"
+    },
+    {
+      "id": 13,
+      "name": "Phase 6: Git Setup & GitHub Push",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "In Progress",
+      "steps": [
+        "Initialize git repository: git init",
+        "Verify .gitignore includes .env and .venv/",
+        "Stage all files: git add .",
+        "Create initial commit: git commit -m 'Initial commit: AI Agent with multilingual support'",
+        "Add remote repository: git remote add origin https://github.com/hadarwayn/L13-AI-Agent-City-Temperature-and-Song-Finder.git",
+        "Push to GitHub: git push -u origin main",
+        "Verify all files pushed correctly (check .env is NOT there)",
+        "Add repository description and tags on GitHub",
+        "Enable GitHub Issues for bug tracking"
+      ],
+      "dependencies": [12],
+      "notes": "CRITICAL: Verify .env is gitignored before pushing. Double-check no API keys in commits."
+    },
+    {
+      "id": 14,
+      "name": "Phase 6: Final Quality Assurance",
+      "priority": "High",
+      "complexity": "Low",
+      "status": "Pending",
+      "steps": [
+        "Clone repository to fresh directory",
+        "Follow installation instructions from README",
+        "Verify all dependencies install correctly",
+        "Test with multiple cities and languages",
+        "Verify all documentation is accurate and up-to-date",
+        "Check all links in README work correctly",
+        "Ensure code follows PEP8 style guidelines",
+        "Verify type hints are present on all functions",
+        "Test error handling for edge cases",
+        "Get feedback from course instructor or peers"
+      ],
+      "dependencies": [13],
+      "notes": "Final validation that project works end-to-end from fresh install"
+    }
+  ],
+  "summary": {
+    "total_tasks": 14,
+    "completed": 12,
+    "in_progress": 1,
+    "pending": 1,
+    "key_improvements_from_v1": [
+      "Added multilingual support (Hebrew, English, etc.) with Gemini AI",
+      "Implemented geocoding for accurate weather data",
+      "Enhanced YouTube search with relevance filtering",
+      "Added multiple search strategies for better song discovery",
+      "Improved error handling and fallback mechanisms",
+      "Enhanced documentation with troubleshooting section",
+      "Added UTF-8 encoding cleanup for Hebrew input"
+    ]
+  }
+}
